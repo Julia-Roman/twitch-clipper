@@ -17,8 +17,15 @@ import (
 	"github.com/grafov/m3u8"
 )
 
-const httpHost = "localhost:8989"
-const clipsDir = "/var/www/fi.supa.sh/clips"
+var httpHost = envOr("CLIPPER_LISTEN", "localhost:8989")
+var clipsDir = envOr("CLIPS_DIR", "/var/www/fi.supa.sh/clips")
+
+func envOr(key, fallback string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
+	}
+	return fallback
+}
 
 // Every DVR segment is held in memory until ffmpeg runs, about 1MB per second
 // at source quality.
@@ -211,6 +218,8 @@ func main() {
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(m)
 	})
+
+	http.HandleFunc("/og/", serveOpenGraph)
 
 	log.Println("Server running on " + httpHost)
 
